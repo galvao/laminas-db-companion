@@ -1,0 +1,11 @@
+{
+    "name": "laminas-db-companion/laminas-db-companion",
+    "require": {
+        "laminas/laminas-db": "^2.22"
+    },
+    "autoload": {
+        "psr-4": {
+            "LaminasDbCompanion\\": "src/"
+        }
+    }
+}
