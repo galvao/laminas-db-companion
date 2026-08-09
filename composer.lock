@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fb91a6fd109d8fae25824dd271d08d19",
+    "content-hash": "3c55aba4cac0349c54003d5403a063a5",
     "packages": [
         {
             "name": "laminas/laminas-db",
@@ -143,7 +143,9 @@
     "stability-flags": {},
     "prefer-stable": false,
     "prefer-lowest": false,
-    "platform": {},
+    "platform": {
+        "php": "^8.4"
+    },
     "platform-dev": {},
     "plugin-api-version": "2.9.0"
 }

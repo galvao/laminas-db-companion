@@ -22,8 +22,8 @@ use Laminas\Db\{
     Adapter\Adapter,
     Adapter\Driver\ConnectionInterface,
     ResultSet\ResultSet,
-    Sql\Sql,
     Sql\Predicate\PredicateInterface,
+    Sql\Sql,
 };
 
 use LaminasDbCompanion\Abstraction\ModelAbstraction;

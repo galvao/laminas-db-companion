@@ -2,7 +2,7 @@
 
 ## Summary
 
-The main idea behind this is to reduce code repetition, increase reusability and provide a simplistic out-of-the box CRUD-use of laminas-db, while implementing - whenever possible without enforcing - some sensible standards.
+The main idea behind this is to reduce code repetition, increase reusability and provide a simplistic out-of-the box CRUD-use of [laminas-db](https://docs.laminas.dev/laminas-db), while implementing - whenever possible without enforcing - some sensible standards.
 
 It's an utilitarian component that includes:
 
@@ -63,12 +63,9 @@ Every example considers these lines as present:
 
 ```php
 // In your usage block:
-use LaminasDbCompanion\{
-    Abstraction\ModelAbstraction,
-    DataGateway,
-};
+use LaminasDbCompanion\DataGateway;
 
-// Inside your habdle method:
+// Inside your handle method:
 $dgw = new DataGateway($dbAdapter);
 
 ```
@@ -137,9 +134,30 @@ try {
 }
 ```
 
-## DataGatewy API
+## API
 
-### Attributes
+### Model Abstraction
+
+#### Attributes
+```php
+public static bool $useDateTime = true;
+public static ?array $attributes = null;
+```
+
+#### Methods
+```php
+__construct(?array $data = null): self
+```
+```php
+hydrate(array $data): void
+```
+```php
+extract(): array
+```
+
+### DataGateway
+
+#### Attributes
 
 ```php
 private bool $transactional = true;
@@ -148,7 +166,7 @@ private ?\Laminas\Db\Adapter\Adapter $dbAdapter;
 private ?Sql $sql;
 ```
 
-### Methods
+#### Methods
 
 ```php
 __construct(\Laminas\Db\Adapter\Adapter $adapter, bool $transactional = true): self
@@ -207,12 +225,12 @@ The update method doesn't judge data (again, avoiding assumptions!). So if a val
 
 7. Shouldn't the try-catch blocks in the DataGateway be more fine tuned (multiple blocks, finally, etc...)?
 
-No, and this is by design: one of the common pitfalls I avoided was creating useless exceptions just to house another exception's messsage. It's the same reason I use a `Throwable` object instead of an `Excpetion`: Whatever Laminas throws in whichever method is simply "rethrown".
+No, and this is by design: one of the common pitfalls I avoided was creating useless exceptions just to house another exception's messsage. It's the same reason I use a `Throwable` object instead of an `Exception`: Whatever Laminas throws in whichever method is simply "rethrown".
 
 8. Doesn't receiving a Laminas\Db\Sql\Sql as the second parameter defeats the entire purpose of this component?
 
-Not at all. The reason why this parameter exists is to allow both simple and complex operations to be performed. Needd a simple Select? Use fetch without the second parameter or with it being null. Need a more complex one? See question #1 =)
+Not at all. The reason why this parameter exists is to allow both simple and complex operations to be performed. Need a simple Select? Use fetch without the second parameter or with it being null. Need a more complex one? See question #1 =)
 
 ## Credits
 
-Created by [Er Galvão Abbott](https://galvao.eti.br/). See the LICENSE file if you need details.
+Created by [Er Galvão Abbott](https://galvao.eti.br/). No AI used. Open Source: [LICENSE](/LICENSE) file if you need details.

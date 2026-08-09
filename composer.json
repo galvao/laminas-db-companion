@@ -1,6 +1,15 @@
 {
-    "name": "laminas-db-companion/laminas-db-companion",
+    "name": "galvao/laminas-db-companion",
+    "description": "An utilitarian component that reduces code repetition, increases reusability and provides a simplistic out-of-the-box CRUD-use of laminas-db, while implementing - whenever possible without enforcing - some sensible standards.",
+    "type": "library",
+    "keywords": ["laminas", "laminas-db", "database"],
+    "homepage": "https://github.com/galvao/laminas-db-companion",
+    "license": "Apache-2.0",
+    "authors": [
+        {"name": "Er Galvão Abbott", "email": "galvao@php.net", "homepage": "https://galvao.eti.br"}
+    ],
     "require": {
+        "php": "^8.4",
         "laminas/laminas-db": "^2.22"
     },
     "autoload": {
