@@ -16,6 +16,7 @@ declare(strict_types = 1);
 
 namespace LaminasDbCompanion;
 
+use \Exception;
 use \Throwable;
 
 use Laminas\Db\{
@@ -23,6 +24,7 @@ use Laminas\Db\{
     Adapter\Driver\ConnectionInterface,
     ResultSet\ResultSet,
     Sql\Predicate\PredicateInterface,
+    Sql\Select,
     Sql\Sql,
 };
 
@@ -32,35 +34,50 @@ class DataGateway
 {
     private bool $transactional = true;
     private ?ConnectionInterface $connection;
+    private $driver;
     private ?Adapter $dbAdapter;
     private ?Sql $sql;
 
     public function __construct(Adapter $dbAdapter, bool $transactional = true)
     {
         $this->dbAdapter = $dbAdapter;
+        $this->driver = $this->dbAdapter->getDriver();
+        $this->connection = $this->driver->getConnection();
         $this->transactional = $transactional;
-        $this->sql = new Sql($this->dbAdapter);
 
-        if ($this->transactional === true) {
-            $this->connection = $this->dbAdapter->getDriver()->getConnection();
-        }
+        $this->sql = new Sql($this->dbAdapter);
     }
 
-    public function getQueryObject(ModelAbstraction $model, string $dml, ?string $entity = null)
+    public function getQueryObject(string $className, string $dml, ?string $entity = null)
     {
         if (!in_array($dml, ['select', 'insert', 'update', 'delete'])) {
             throw new Exception('DML Operation "' . $dml . '" is not valid.');
         }
 
         // If $entity is null extracts the entity name by lowercasing the model class, namesapces stripped
-        $entity ??= strtolower(substr($model::class, strrpos($model::class, '\\') + 1));
+        $entity ??= strtolower(substr($className, strrpos($className, '\\') + 1));
 
         return $this->sql->{$dml}($entity);
     }
 
+    public function preSavingProcess(array $values): array
+    {
+        $values = array_map(function ($value) {
+            if (is_object($value) and $value::class === 'DateTimeImmutable') {
+                return $value->format('Y-m-d H:i:sO');
+            } else if (gettype($value) === 'bool') {
+                return $value === true ? 1 : 0;
+            }
+
+            return $value;
+        }, $values);
+
+        return $values;
+    }
+
     public function fetch(
         ModelAbstraction $model,
-        ?Sql $queryObject = null,
+        ?Select $queryObject = null,
         PredicateInterface|array|null $where = null,
         bool $returnModelArray = true
     ): ResultSet|array {
@@ -69,7 +86,7 @@ class DataGateway
         }
 
         if ($queryObject === null) {
-            $queryObject = $this->getQueryObject($model, 'select');
+            $queryObject = $this->getQueryObject($model::class, 'select');
         }
 
         try {
@@ -88,7 +105,6 @@ class DataGateway
                 $this->connection->rollback();
             }
 
-            throw $t;
             return [];
         }
 
@@ -109,7 +125,12 @@ class DataGateway
 
     }
 
-    public function insert(ModelAbstraction $model, ?Sql $queryObject = null, bool $returnLastInserted = false): bool|int
+    public function insert(
+        ModelAbstraction $model,
+        ?Sql $queryObject = null,
+        bool $returnLastInserted = false,
+        ?string $sequenceName = null
+    ): bool|int
     {
         if ($this->transactional === true) {
             $this->connection->beginTransaction();
@@ -119,9 +140,13 @@ class DataGateway
 
         try {
             if ($queryObject === null) {
-                $queryObject = $this->getQueryObject($model, 'insert');
-                $queryObject->columns(array_keys($data));
-                $queryObject->values(array_values($data));
+                $queryObject = $this->getQueryObject($model::class, 'insert');
+
+                $columns = array_keys($data);
+                $values = $this->preSavingProcess(array_values($data));
+
+                $queryObject->columns($columns);
+                $queryObject->values($values);
             }
 
             $stmt = $this->sql->prepareStatementForSqlObject($queryObject);
@@ -129,10 +154,11 @@ class DataGateway
 
             if ($this->transactional === true) {
                 $this->connection->commit();
-            }
 
-            if ($returnLastInserted === true) {
-                return $this->connection->getLastGeneratedValue();
+                if ($returnLastInserted === true) {
+                    /* $id = (int)$this->driver->getLastGeneratedValue($sequenceName); */
+                    /* return $id; */
+                }
             }
         } catch (Throwable $t) {
             if ($this->transactional === true) {
@@ -159,13 +185,21 @@ class DataGateway
 
         try {
             if ($queryObject === null) {
-                $queryObject = $this->getQueryObject($model, 'update');
+                $data = $this->preSavingProcess($data);
+                $driedData = [];
 
-                $queryObject->columns(array_keys($data));
-                $queryObject->values(array_values($data));
+                foreach ($data as $key => $value) {
+                    if (!is_null($value)) {
+                        $driedData[$key] = $value;
+                    }
+                }
 
-                $where ??= ['id' => $model->id];
-                $queryObject->where($where);
+                $queryObject = $this->getQueryObject($model::class, 'update');
+                $queryObject->set($driedData);
+
+                if ($where !== null) {
+                    $queryObject->where($where);
+                }
             }
 
             $stmt = $this->sql->prepareStatementForSqlObject($queryObject);
@@ -198,11 +232,15 @@ class DataGateway
 
         try {
             if ($queryObject === null) {
-                $queryObject = $this->getQueryObject($model, 'delete');
+                $queryObject = $this->getQueryObject($model::class, 'delete');
             }
 
             if ($where !== null) {
                 $queryObject->where($where);
+
+                if (empty($this->fetch($model, null, $where))) {
+                    return false;
+                }
             }
 
             $stmt = $this->sql->prepareStatementForSqlObject($queryObject);
@@ -221,5 +259,26 @@ class DataGateway
         }
 
         return true;
+    }
+
+    public function fetchOrInsert(
+        ModelAbstraction $model,
+        ?Select $queryObject = null,
+        PredicateInterface|array|null $where = null,
+        $returnModelArray = true
+    ): array|ResultSet|bool {
+        $result = $this->fetch($model, $queryObject, $where, $returnModelArray);
+
+        if ($result === []) {
+            try {
+                $this->insert($model, $queryObject, true);
+            } catch (Throwable $t) {
+                return false;
+            }
+
+            return true;
+        } else {
+            return $result;
+        }
     }
 }

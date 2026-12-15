@@ -14,7 +14,7 @@ It's an utilitarian component that includes:
 6. Automatically uses database transactions for each operation;
 7. The Gateway doesn't hinder complex queries: it's possible to get the query object and add to it as much as you want (joins, composite where clauses, etc...) and then pass it as the second parameter to any of the methods;
 8. Highly cutomizable - transactions can be turned off, you may (default) or not use DateTimeImmutable objects for created|updated|deleted columns, etc...;
-9. Zero forced assumptions are made.
+9. Zero forced assumptions are made: Assumptions only happen if needed (meaning, not enough direction from the application code).
 
 ## Installation
 
@@ -173,7 +173,7 @@ __construct(\Laminas\Db\Adapter\Adapter $adapter, bool $transactional = true): s
 ```
 
 ```php
-getQueryObject(\LaminasDbCompanion\Abstraction\ModelAbstraction $model, string $dml, ?string $entity = null): \Laminas\Db\Sql\Sql
+getQueryObject(string $className, string $dml, ?string $entity = null): \Laminas\Db\Sql\Sql
 ```
 
 ```php

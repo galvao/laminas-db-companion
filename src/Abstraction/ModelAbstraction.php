@@ -23,9 +23,9 @@ abstract class ModelAbstraction
 
     public function __construct(?array $data = null)
     {
-        self::$attributes ??= array_keys(get_object_vars($this));
+        self::$attributes = array_keys(get_object_vars($this));
 
-        if (!empty($data)) {
+        if ($data !== null) {
             $this->hydrate($data);
         }
     }
